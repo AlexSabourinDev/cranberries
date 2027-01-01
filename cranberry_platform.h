@@ -3,6 +3,10 @@
 #include <stdint.h>
 #include <stdbool.h>
 
+#ifdef UNICODE
+#error "Platform code does not support UNICODE. Disable this option."
+#endif
+
 // To define implementation: CRANBERRY_PLATFORM_IMPL
 #define CRANBERRY_PLATFORM_WIN32
 
