@@ -32,6 +32,7 @@
 #include <immintrin.h>
 #include <stdint.h>
 #include <stdbool.h>
+#include <string.h>
 
 #define cran_inline inline
 #define cran_forceinline __forceinline
@@ -54,10 +55,10 @@
 #define cran_f32_exp_bits 8
 #define cran_f32_exp_bias 127
 
-typedef uint32_t c32u;
-typedef int32_t c32i;
-typedef uint16_t c16u;
-typedef int16_t c16i;
+typedef uint32_t cu32;
+typedef int32_t ci32;
+typedef uint16_t cu16;
+typedef int16_t ci16;
 typedef uint16_t half;
 typedef float cf;
 typedef half ch;
@@ -77,12 +78,17 @@ typedef struct
 typedef struct 
 {
 	uint32_t x, y;
-} cu2;
+} cv2u;
+
+typedef struct 
+{
+	int32_t x, y;
+} cv2i;
 
 typedef struct
 {
 	uint16_t x, y;
-} ch2;
+} cv2h;
 
 typedef union
 {
@@ -105,27 +111,27 @@ typedef union
 typedef struct
 {
 	uint16_t x, y, z;
-} ch3;
+} cv3h;
 
 typedef struct 
 {
 	uint32_t x, y, z;
-} cu3;
+} cv3u;
 
 typedef struct 
 {
-	c16i x, y;
-} c16i2;
+	ci16 x, y;
+} cv2i16;
 
 typedef struct 
 {
-	c16i x, y, z;
-} c16i3;
+	ci16 x, y, z;
+} cv3i16;
 
 typedef struct 
 {
-	c16u x, y, z;
-} c16u3;
+	cu16 x, y, z;
+} cv3u16;
 
 typedef union
 {
@@ -145,10 +151,15 @@ typedef union
 	};
 } cv4;
 
+typedef struct 
+{
+	uint32_t x, y, z, w;
+} cv4u;
+
 typedef struct
 {
 	uint16_t x, y, z, w;
-} ch4;
+} cv4h;
 
 typedef struct
 {
@@ -222,20 +233,20 @@ cran_forceinline float cf_sign(float a);
 cran_forceinline float cf_sign_no_zero(float a);
 cran_forceinline bool cf_finite(float a);
 cran_forceinline float cf_frac(float a);
-cran_forceinline c16u cf_f32_to_f16(float f32);
-cran_forceinline float cf_f16_to_f32(c16u f16);
+cran_forceinline cu16 cf_f32_to_f16(float f32);
+cran_forceinline float cf_f16_to_f32(cu16 f16);
 cran_forceinline float cf_mad(float a, float b, float c); 
 cran_forceinline bool cf_close_enough(float a, float b, float t);
 cran_forceinline float cf_saturate(float f);
-cran_forceinline c32u cf_compress_unorm(float f, uint32_t bitCount);
-cran_forceinline float cf_decompress_unorm(c32u u, uint32_t bitCount);
+cran_forceinline cu32 cf_compress_unorm(float f, uint32_t bitCount);
+cran_forceinline float cf_decompress_unorm(cu32 u, uint32_t bitCount);
 cran_forceinline uint32_t cf_compress_float_unsigned(float f, uint32_t exponentBitCount, uint32_t mantissaBitCount);
 cran_forceinline float cf_decompress_float_unsigned(uint32_t u, uint32_t exponentBitCount, uint32_t mantissaBitCount);
 cran_forceinline uint32_t cf_f32_bits_to_u32(float v);
 cran_forceinline float cf_u32_bits_to_f32(uint32_t u);
 
 // Uint32
-cran_forceinline c32u cu_div_ceil(c32u left, c32u right);
+cran_forceinline cu32 cu_div_ceil(cu32 left, cu32 right);
 
 // Lane API
 cran_forceinline cfl cfl_replicate(float f);
@@ -253,17 +264,21 @@ cran_forceinline cfl cfl_lt(cfl l, cfl r);
 // V2 API
 cran_forceinline cv2 cv2_mulf(cv2 l, float r);
 cran_forceinline cv2 cv2_add(cv2 l, cv2 r);
+cran_forceinline cv2 cv2_sub(cv2 l, cv2 r);
 cran_forceinline cv2 cv2_rcp(cv2 v);
 cran_forceinline cv2 cv2_madf(cv2 v, float m, float a);
-cran_forceinline ch2 cv2_f32_to_f16(cv2 f32);
-cran_forceinline cv2 cv2_f16_to_f32(ch2 f16);
+cran_forceinline cv2h cv2_f32_to_f16(cv2 f32);
+cran_forceinline cv2 cv2_f16_to_f32(cv2h f16);
 cran_forceinline cv2 cv2_min(cv2 l, cv2 r);
 cran_forceinline cv2 cv2_max(cv2 l, cv2 r);
+cran_forceinline float cv2_length(cv2 v);
 
-cran_forceinline cv2 cu2_to_cv2(cu2 v);
+cran_forceinline cv2 cv2u_to_cv2(cv2u v);
 
-cran_forceinline c16i2 cv2_to_c16i2(cv2 v);
-cran_forceinline cv2 c16i2_to_cv2(c16i2 v);
+cran_forceinline cv2i16 cv2_to_cv2i16(cv2 v);
+cran_forceinline cv2 cv2i16_to_cv2(cv2i16 v);
+
+cran_forceinline void cv2_store(float* out, cv2 v);
 
 // V3 API
 cran_forceinline cv3 cv3_mulf(cv3 l, float r);
@@ -303,11 +318,13 @@ cran_forceinline cv2 cv3_to_octahedral(cv3 dir);
 cran_forceinline cv3 cv3_from_octahedral(cv2 oct);
 cran_forceinline cv3 cv3_madf(cv3 v, float m, float a);
 
-cran_forceinline ch3 cv3_f32_to_f16(cv3 f32);
-cran_forceinline cv3 cv3_f16_to_f32(ch3 f16);
+cran_forceinline cv3h cv3_f32_to_f16(cv3 f32);
+cran_forceinline cv3 cv3_f16_to_f32(cv3h f16);
 
-cran_forceinline c16i3 cv3_to_c16i3(cv3 v);
-cran_forceinline cv3 c16i3_to_cv3(c16i3 v);
+cran_forceinline cv3i16 cv3_to_cv3i16(cv3 v);
+cran_forceinline cv3 cv3i16_to_cv3(cv3i16 v);
+
+cran_forceinline void cv3_store(float* out, cv3 v);
 
 // V3 Lane API
 cran_forceinline cv3l cv3l_replicate(cv3 v);
@@ -327,8 +344,12 @@ cran_forceinline cv4 cv4_add(cv4 l, cv4 r);
 cran_forceinline cv4 cv4_mulf(cv4 l, float r);
 cran_forceinline float cv4_dot(cv4 l, cv4 r);
 
-cran_forceinline ch4 cv4_f32_to_f16(cv4 f32);
-cran_forceinline cv4 cv4_f16_to_f32(ch4 f16);
+cran_forceinline cv4h cv4_f32_to_f16(cv4 f32);
+cran_forceinline cv4 cv4_f16_to_f32(cv4h f16);
+cran_forceinline cu32 cv4_to_cu32(cv4 v);
+cran_forceinline cv4 cu32_to_cv4(cu32 v);
+
+cran_forceinline void cv4_store(float* out, cv4 v);
 
 // Matrix API
 cran_forceinline cm3 cm3_rotate_xy(float theta);
@@ -347,9 +368,6 @@ cran_forceinline cm4 cm4_rotate_xy(float theta);
 cran_forceinline cm4 cm4_rotate_xz(float theta);
 cran_forceinline cm4 cm4_translate(cv3 pos);
 cran_forceinline cm4 cm4_mul(cm4 l, cm4 r);
-cran_forceinline cm4 cm4_perspective_projection(float fov, float nearPlane, float farPlane, float aspectRatio);
-cran_forceinline cm4 cm4_inv_perspective_projection(float fov, float nearPlane, float farPlane, float aspectRatio);
-cran_forceinline cm4 cm4_ortho_projection(cv2 extent, float nearPlane, float farPlane);
 
 // AABB API
 cran_forceinline bool caabb_does_ray_intersect(cv3 rayO, cv3 rayD, float rayMin, float rayMax, caabb aabb);
@@ -365,6 +383,15 @@ cran_forceinline cq cq_mul(cq left, cq right);
 cran_forceinline cv3 cq_rotate(cq rotator, cv3 point);
 cran_forceinline bool cq_is_normalized(cq q);
 cran_forceinline cq cq_euler(float yaw, float pitch, float roll);
+
+cran_forceinline void cq_store(float* out, cq v);
+
+// Projections API
+
+cran_forceinline cv4 perspective_projection_terms(float fov, float nearPlane, float farPlane, float aspectRatio);
+cran_forceinline cm4 cm4_perspective_projection(float fov, float nearPlane, float farPlane, float aspectRatio);
+cran_forceinline cm4 cm4_inv_perspective_projection(float fov, float nearPlane, float farPlane, float aspectRatio);
+cran_forceinline cm4 cm4_ortho_projection(cv2 extent, float nearPlane, float farPlane);
 
 enum
 {
@@ -500,12 +527,12 @@ cran_forceinline float cf_frac(float a)
 	return a - truncf(a);
 }
 
-cran_forceinline c16u cf_f32_to_f16(float f32)
+cran_forceinline cu16 cf_f32_to_f16(float f32)
 {
-	return (c16u)_mm_cvtsi128_si32(_mm_cvtps_ph(_mm_set_ss(f32), _MM_FROUND_TO_NEAREST_INT));
+	return (cu16)_mm_cvtsi128_si32(_mm_cvtps_ph(_mm_set_ss(f32), _MM_FROUND_TO_NEAREST_INT));
 }
 
-cran_forceinline  float cf_f16_to_f32(c16u f16)
+cran_forceinline  float cf_f16_to_f32(cu16 f16)
 {
 	return _mm_cvtss_f32(_mm_cvtph_ps(_mm_cvtsi32_si128((int)f16)));
 }
@@ -531,13 +558,13 @@ cran_forceinline float cf_saturate(float f)
 	return fminf(fmaxf(f, 0.0f), 1.0f);
 }
 
-cran_forceinline c32u cf_compress_unorm(float f, uint32_t bitCount)
+cran_forceinline cu32 cf_compress_unorm(float f, uint32_t bitCount)
 {
 	float maxVal = (float)((1u << bitCount) - 1);
-	return (c32u)roundf(f * maxVal);
+	return (cu32)roundf(f * maxVal);
 }
 
-cran_forceinline float cf_decompress_unorm(c32u u, uint32_t bitCount)
+cran_forceinline float cf_decompress_unorm(cu32 u, uint32_t bitCount)
 {
 	float invMaxVal = cf_rcp((float)((1u << bitCount) - 1));
 	return (float)u * invMaxVal;
@@ -612,7 +639,7 @@ cran_forceinline float cf_u32_bits_to_f32(uint32_t u)
 	return conv.f;
 }
 
-cran_forceinline c32u cu_div_ceil(c32u left, c32u right)
+cran_forceinline cu32 cu_div_ceil(cu32 left, cu32 right)
 {
 	return (left + right - 1) / right;
 }
@@ -684,6 +711,11 @@ cran_forceinline cv2 cv2_add(cv2 l, cv2 r)
 	return (cv2) {.x = l.x + r.x, .y = l.y + r.y};
 }
 
+cran_forceinline cv2 cv2_sub(cv2 l, cv2 r)
+{
+	return (cv2) {.x = l.x - r.x, .y = l.y - r.y};
+}
+
 cran_forceinline cv2 cv2_rcp(cv2 v)
 {
 	return (cv2) { cf_rcp(v.x), cf_rcp(v.y) };
@@ -708,29 +740,39 @@ cran_forceinline cv2 cv2_max(cv2 l, cv2 r)
     return (cv2) { fmaxf(l.x, r.x), fmaxf(l.y, r.y) };
 }
 
-cran_forceinline ch2 cv2_f32_to_f16(cv2 f32)
+cran_forceinline float cv2_length(cv2 v)
 {
-	return (ch2){cf_f32_to_f16(f32.x), cf_f32_to_f16(f32.y)};
+    return sqrtf(v.x * v.x + v.y * v.y);
 }
 
-cran_forceinline cv2 cv2_f16_to_f32(ch2 f16)
+cran_forceinline cv2h cv2_f32_to_f16(cv2 f32)
+{
+	return (cv2h){cf_f32_to_f16(f32.x), cf_f32_to_f16(f32.y)};
+}
+
+cran_forceinline cv2 cv2_f16_to_f32(cv2h f16)
 {
 	return (cv2){cf_f16_to_f32(f16.x), cf_f16_to_f32(f16.y)};
 }
 
-cran_forceinline cv2 cu2_to_cv2(cu2 v)
+cran_forceinline cv2 cv2u_to_cv2(cv2u v)
 {
 	return (cv2){ (float)v.x, (float)v.y };
 }
 
-cran_forceinline c16i2 cv2_to_c16i2(cv2 v)
+cran_forceinline cv2i16 cv2_to_cv2i16(cv2 v)
 {
-    return (c16i2){ (c16i)v.x, (c16i)v.y };
+    return (cv2i16){ (ci16)v.x, (ci16)v.y };
 }
 
-cran_forceinline cv2 c16i2_to_cv2(c16i2 v)
+cran_forceinline cv2 cv2i16_to_cv2(cv2i16 v)
 {
     return (cv2){ (cf)v.x, (cf)v.y };
+}
+
+cran_forceinline void cv2_store(float* out, cv2 v)
+{
+    memcpy(out, &v.x, sizeof(cv2));
 }
 
 // V3 Implementation
@@ -920,24 +962,29 @@ cran_forceinline cv3 cv3_madf(cv3 v, float m, float a)
 	};
 }
 
-cran_forceinline ch3 cv3_f32_to_f16(cv3 f32)
+cran_forceinline cv3h cv3_f32_to_f16(cv3 f32)
 {
-	return (ch3){cf_f32_to_f16(f32.x), cf_f32_to_f16(f32.y), cf_f32_to_f16(f32.z)};
+	return (cv3h){cf_f32_to_f16(f32.x), cf_f32_to_f16(f32.y), cf_f32_to_f16(f32.z)};
 }
 
-cran_forceinline cv3 cv3_f16_to_f32(ch3 f16)
+cran_forceinline cv3 cv3_f16_to_f32(cv3h f16)
 {
 	return (cv3){cf_f16_to_f32(f16.x), cf_f16_to_f32(f16.y), cf_f16_to_f32(f16.z)};
 }
 
-cran_forceinline c16i3 cv3_to_c16i3(cv3 v)
+cran_forceinline cv3i16 cv3_to_cv3i16(cv3 v)
 {
-    return (c16i3) { (c16i)v.x, (c16i)v.y, (c16i)v.z };
+    return (cv3i16) { (ci16)v.x, (ci16)v.y, (ci16)v.z };
 }
 
-cran_forceinline cv3 c16i3_to_cv3(c16i3 v)
+cran_forceinline cv3 cv3i16_to_cv3(cv3i16 v)
 {
     return (cv3) { (cf)v.x, (cf)v.y, (cf)v.z };
+}
+
+cran_forceinline void cv3_store(float* out, cv3 v)
+{
+    memcpy(out, &v.x, sizeof(cv3));
 }
 
 // V3 Lane Implementation
@@ -1046,9 +1093,9 @@ cran_forceinline float cv4_dot(cv4 l, cv4 r)
 	return l.x * r.x + l.y * r.y + l.z * r.z + l.w * r.w;
 }
 
-cran_forceinline ch4 cv4_f32_to_f16(cv4 f32)
+cran_forceinline cv4h cv4_f32_to_f16(cv4 f32)
 {
-	return (ch4)
+	return (cv4h)
 	{
 		cf_f32_to_f16(f32.x),
 		cf_f32_to_f16(f32.y),
@@ -1057,7 +1104,7 @@ cran_forceinline ch4 cv4_f32_to_f16(cv4 f32)
 	};
 }
 
-cran_forceinline cv4 cv4_f16_to_f32(ch4 f16)
+cran_forceinline cv4 cv4_f16_to_f32(cv4h f16)
 {
 	return (cv4)
 	{
@@ -1066,6 +1113,29 @@ cran_forceinline cv4 cv4_f16_to_f32(ch4 f16)
 		cf_f16_to_f32(f16.z),
 		cf_f16_to_f32(f16.w),
 	};
+}
+
+cran_forceinline cu32 cv4_to_cu32(cv4 v)
+{
+	return (cu32)(cf_saturate(v.x) * 255.0f)
+		| ((cu32)(cf_saturate(v.y) * 255.0f) << 8)
+		| ((cu32)(cf_saturate(v.z) * 255.0f) << 16)
+		| ((cu32)(cf_saturate(v.w) * 255.0f) << 24);
+}
+
+cran_forceinline cv4 cu32_to_cv4(cu32 v)
+{
+	cv4 output;
+	output.x = (float)(v & 0xFF) / 255.0f;
+	output.y = (float)((v >> 8) & 0xFF) / 255.0f;
+	output.z = (float)((v >> 16) & 0xFF) / 255.0f;
+	output.w = (float)((v >> 24) & 0xFF) / 255.0f;
+	return output;
+}
+
+cran_forceinline void cv4_store(float* out, cv4 v)
+{
+    memcpy(out, &v.x, sizeof(cv4));
 }
 
 // Matrix Implementation
@@ -1210,19 +1280,25 @@ cran_forceinline cm4 cm4_mul(cm4 l, cm4 r)
 	return result;
 }
 
+cran_forceinline cv4 perspective_projection_terms(float fov, float nearPlane, float farPlane, float aspectRatio)
+{
+    return (cv4) { 1.0f / (fov * aspectRatio), -1.0f / fov, farPlane / (farPlane - nearPlane), -nearPlane * farPlane / (farPlane - nearPlane) };
+}
+
 cran_forceinline cm4 cm4_perspective_projection(float fov, float nearPlane, float farPlane, float aspectRatio)
 {
-	return (cm4){ fov / aspectRatio, 0.0f, 0.0f, 0.0f,
-                0.0f, fov, 0.0f, 0.0f,
-                0.0f, 0.0f, farPlane / (farPlane - nearPlane), -nearPlane * farPlane / (farPlane - nearPlane),
+    cv4 projectionTerms = perspective_projection_terms(fov, nearPlane, farPlane, aspectRatio);
+    return (cm4){ projectionTerms.x, 0.0f, 0.0f, 0.0f,
+                0.0f, projectionTerms.y, 0.0f, 0.0f,
+                0.0f, 0.0f, projectionTerms.z, projectionTerms.w,
                 0.0f, 0.0f, 1.0, 0.0f};
 }
 
 cran_forceinline cm4 cm4_inv_perspective_projection(float fov, float nearPlane, float farPlane, float aspectRatio)
 {
-	return (cm4){ aspectRatio / fov, 0.0f, 0.0f, 0.0f,
+    return (cm4){ aspectRatio / fov, 0.0f, 0.0f, 0.0f,
                 0.0f, -1.0f / fov, 0.0f, 0.0f,
-				0.0f, 0.0f, 0.0f, 1.0f,
+                0.0f, 0.0f, 0.0f, 1.0f,
                 0.0f, 0.0f, (farPlane - nearPlane) / (-nearPlane * farPlane), farPlane / (nearPlane * farPlane)};
 }
 
@@ -1422,10 +1498,14 @@ cran_forceinline cq cq_mul(cq left, cq right)
     };
 }
 
+// https://fgiesen.wordpress.com/2019/02/09/rotating-a-single-vector-using-a-quaternion/
 cran_forceinline cv3 cq_rotate(cq rotator, cv3 point)
 {
-    cq rotatedPoint = cq_mul(cq_mul(rotator, (cq){ point.x, point.y, point.z, 0.0f }), cq_inverse(rotator));
-    return (cv3){ rotatedPoint.x, rotatedPoint.y, rotatedPoint.z };
+    cv3 t = cv3_mulf((cv3) { rotator.x, rotator.y, rotator.z }, 2.0f);
+    t = cv3_cross(t, point);
+
+    cv3 res = cv3_add(point, cv3_mulf(t, rotator.w));
+    return cv3_add(res, cv3_cross((cv3) { rotator.x, rotator.y, rotator.z }, t));
 }
 
 static float cq_norm_squared(cq q)
@@ -1461,4 +1541,9 @@ cran_forceinline cq cq_euler(float yaw, float pitch, float roll)
 	cq const rollQuaternion = cq_axis_angle(cv3_forward, roll);
 
 	return cq_mul(cq_mul(yawQuaternion, pitchQuaternion), rollQuaternion);
+}
+
+cran_forceinline void cq_store(float* out, cq v)
+{
+    memcpy(out, &v.x, sizeof(cq));
 }
